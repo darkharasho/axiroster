@@ -79,7 +79,7 @@ op read "$ITEM/juapwaxqpqluusuqhjaax6im2i"  | gh secret set APPLE_TEAM_ID
 
 The Windows installer is signed with **Azure Artifact Signing**
 (`build.win.azureSignOptions` in `package.json`): account `darkharasho-signing`
-(East US), certificate profile `public-trust`, publisher `Michael Stephens`.
+(East US), certificate profile `public-trust`.
 electron-builder installs the `TrustedSigning` PowerShell module on the runner
 and signs through it, authenticating as the `github-actions-code-signing` app
 registration. After the build, "Verify the Windows installer is signed" checks
