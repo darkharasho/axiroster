@@ -1,14 +1,16 @@
 # Release Notes
 
-Version v1.7.1 — October 12, 2026
+Version v1.7.2 — December 5, 2026
 
-## Discord role hierarchy
+## Dismiss the "still has member role" flag
 
-AxiTools runs Discord actions as the bot, so Discord only ever checked the bot's rank. That meant someone with a lower Discord role could add or remove roles on, kick, ban, time out or rename members ranked above them, or edit and delete higher roles. No more: AxiRoster now checks your own Discord rank first.
+On the Departed tab, officers can now dismiss the "still has member role" flag for people you know are fine, like someone who left and was intentionally kept on the role.
 
-- You can only manage roles below your highest role, and members whose highest role is below yours.
-- Nobody but the server owner can act on the owner.
-- Refused actions show a plain error message.
+- Dismiss one row with the eye-off button, or clear everything at once with "Dismiss flags".
+- Dismissed rows show a "Keeps member role" chip with an undo button.
+- If that person departs again later, they get flagged again.
+- Dismissals sync between desktop and web.
 
-On the web this is enforced server-side and is already live. On desktop it applies when you're using a workspace's shared AxiTools key.
+## Signed Windows installer
 
+The Windows installer is now code-signed, so SmartScreen should stop warning you when you install or update.
