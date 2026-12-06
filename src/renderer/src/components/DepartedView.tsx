@@ -6,7 +6,7 @@
 // departure:* annotation rows (shared/departures.ts); detection runs on desktop
 // after a live pull and on web in refresh-roster.
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { RefreshCw, Search, AlertTriangle, Check, Minus, ChevronRight, ChevronDown, UserMinus, Plus, X, Link2 } from 'lucide-react'
+import { RefreshCw, Search, AlertTriangle, Check, Minus, ChevronRight, ChevronDown, UserMinus, Plus, X, Link2, EyeOff, Undo2 } from 'lucide-react'
 import type { RosterPayload } from '../../../preload/index.d'
 import { client } from '../lib/client'
 import { toast } from '../lib/toast'
@@ -20,7 +20,7 @@ import DepartureDetail from './DepartureDetail'
 import { departureKey, parseDepartureDoc, serializeDepartureDoc, type DepartureDoc } from '../../../shared/departures'
 import {
   buildDepartedRows, sortDepartedRows, filterDepartedRows, countDeparted, replaceDoc, linkDoc,
-  dismissSuggestion, removeRoles, roleActionBlocker, DEPARTED_FILTERS, DEPARTED_META,
+  dismissSuggestion, setFlagDismissed, removeRoles, roleActionBlocker, DEPARTED_FILTERS, DEPARTED_META,
   type DepartedFilter, type DepartedRow
 } from '../lib/departures'
 
@@ -161,6 +161,18 @@ function DepartedBody({
     await reload()
   }
 
+  /** Dismiss (or restore) the "still has member role" flag: they keep the role on purpose. */
+  const dismissFlags = async (targets: DepartedRow[], dismiss: boolean): Promise<void> => {
+    if (!canEdit || targets.length === 0) return
+    const at = dismiss ? new Date().toISOString() : null
+    setBusy(targets.length === 1 ? targets[0].key : 'bulk')
+    let ok = 0
+    for (const r of targets) if (await update(r.doc, (d) => setFlagDismissed(d, at))) ok++
+    setBusy(null)
+    setSelected(new Set())
+    if (dismiss && ok > 0) toast(ok === 1 ? `Dismissed the flag for ${targets[0].doc.account}` : `Dismissed ${ok} flags`)
+  }
+
   const toggle = (set: Set<string>, key: string): Set<string> => {
     const next = new Set(set)
     if (next.has(key)) next.delete(key)
@@ -262,7 +274,8 @@ function DepartedBody({
                   <col style={{ width: '11%' }} />
                   <col style={{ width: 96 }} />
                   <col style={{ width: '12%' }} />
-                  <col style={{ width: 48 }} />
+                  {/* two 28px icon buttons + gap + cell padding */}
+                  <col style={{ width: 84 }} />
                 </colgroup>
                 <thead>
                   <tr>
@@ -329,6 +342,11 @@ function DepartedBody({
                             {r.flagged && (
                               <span className="axi-chip axi-chip--danger ar-sm mt-1">Still has member role</span>
                             )}
+                            {r.flagDismissed && (
+                              <Tooltip text={`Flag dismissed ${fmtExact(r.doc.flagDismissedAt as string)}; they keep the member role`}>
+                                <span className="axi-chip axi-chip--meta ar-sm mt-1">Keeps member role</span>
+                              </Tooltip>
+                            )}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <DiscordCell
@@ -358,17 +376,44 @@ function DepartedBody({
                             {rowErrors[r.key] && <div className="ar-ink-danger">{rowErrors[r.key]}</div>}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
-                            {r.flagged && r.memberId && (
-                              <Tooltip text={blocker ?? 'Remove member role'}>
-                                <button
-                                  onClick={() => void removeRole([r])}
-                                  disabled={Boolean(blocker) || busy !== null}
-                                  className="ar-icon-btn"
-                                >
-                                  <UserMinus size={14} className={busy === r.key ? 'ar-work' : ''} />
-                                </button>
-                              </Tooltip>
-                            )}
+                            <div className="flex items-center gap-1">
+                              {r.flagged && r.memberId && (
+                                <Tooltip text={blocker ?? 'Remove member role'}>
+                                  <button
+                                    onClick={() => void removeRole([r])}
+                                    disabled={Boolean(blocker) || busy !== null}
+                                    aria-label="Remove member role"
+                                    className="ar-icon-btn"
+                                  >
+                                    <UserMinus size={14} className={busy === r.key ? 'ar-work' : ''} />
+                                  </button>
+                                </Tooltip>
+                              )}
+                              {r.flagged && canEdit && (
+                                <Tooltip text="Dismiss flag: they keep the member role">
+                                  <button
+                                    onClick={() => void dismissFlags([r], true)}
+                                    disabled={busy !== null}
+                                    aria-label="Dismiss flag"
+                                    className="ar-icon-btn"
+                                  >
+                                    <EyeOff size={14} />
+                                  </button>
+                                </Tooltip>
+                              )}
+                              {r.flagDismissed && canEdit && (
+                                <Tooltip text="Flag again">
+                                  <button
+                                    onClick={() => void dismissFlags([r], false)}
+                                    disabled={busy !== null}
+                                    aria-label="Flag again"
+                                    className="ar-icon-btn"
+                                  >
+                                    <Undo2 size={14} />
+                                  </button>
+                                </Tooltip>
+                              )}
+                            </div>
                           </td>
                         </tr>
                         {isOpen &&
@@ -410,6 +455,9 @@ function DepartedBody({
             </span>
             <button onClick={() => void removeRole(selectedRows)} disabled={busy !== null} className="axi-btn ar-sm">
               <UserMinus size={13} /> Remove member role from {selectedRows.length}
+            </button>
+            <button onClick={() => void dismissFlags(selectedRows, true)} disabled={busy !== null} className="axi-btn ar-sm">
+              <EyeOff size={13} /> Dismiss flags
             </button>
             <Tooltip text="Clear selection" className="ml-auto inline-flex">
               <button onClick={() => setSelected(new Set())} className="axi-btn ar-sm">

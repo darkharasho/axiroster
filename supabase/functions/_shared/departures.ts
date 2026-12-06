@@ -33,6 +33,9 @@ export interface DepartureDoc {
   dismissedSuggestions: string[]
   /** Officer note about the person. */
   note: string
+  /** When an officer dismissed the "still has member role" flag (they keep the
+   *  role on purpose). Covers departures up to this time; a later one re-flags. */
+  flagDismissedAt: string | null
   /** Newest first. */
   episodes: DepartureEpisode[]
 }
@@ -47,7 +50,7 @@ export const accountFromKey = (key: string): string =>
   key.startsWith(DEPARTURE_PREFIX) ? key.slice(DEPARTURE_PREFIX.length) : key
 
 export function emptyDepartureDoc(account: string): DepartureDoc {
-  return { account: account.trim(), memberId: null, dismissedSuggestions: [], note: '', episodes: [] }
+  return { account: account.trim(), memberId: null, dismissedSuggestions: [], note: '', flagDismissedAt: null, episodes: [] }
 }
 
 const KINDS = new Set<string>(['left', 'kicked', 'unknown'])
@@ -92,6 +95,7 @@ export function parseDepartureDoc(key: string, notes: string): DepartureDoc {
         ? r.dismissedSuggestions.filter((x): x is string => typeof x === 'string' && x.length > 0)
         : [],
       note: typeof r.note === 'string' ? r.note : '',
+      flagDismissedAt: isIso(r.flagDismissedAt) ? r.flagDismissedAt : null,
       episodes: sortEpisodes(episodes)
     }
   } catch {

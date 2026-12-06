@@ -29,7 +29,7 @@ describe('DepartedView background reload', () => {
   it('keeps the flagged count when a background roster build fails', async () => {
     let up = true
     const doc = {
-      account: 'Foo.1234', memberId: 'd1', dismissedSuggestions: [], note: '',
+      account: 'Foo.1234', memberId: 'd1', dismissedSuggestions: [], note: '', flagDismissedAt: null,
       episodes: [{ kind: 'left', actor: null, at: '2026-01-01T00:00:00Z', source: 'roster-diff', auditUid: null, reason: '', rejoinedAt: null }]
     }
     fakeClient({

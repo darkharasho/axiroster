@@ -4,7 +4,7 @@ import type { DepartureDoc } from '../../../shared/departures'
 import {
   handleOf, roleHolders, suggestMatch, buildDepartedRows, sortDepartedRows, filterDepartedRows,
   countDeparted, replaceDoc, linkDoc, dismissSuggestion, setDocNote, setEpisodeReason, episodeRef,
-  addManualEpisode, previousKick, kickTooltip, roleActionBlocker, removeRoles
+  addManualEpisode, setFlagDismissed, previousKick, kickTooltip, roleActionBlocker, removeRoles
 } from './departures'
 
 const member = (over: Partial<ReconciledMember>): ReconciledMember => ({
@@ -17,7 +17,7 @@ const ep = (over: Partial<DepartureDoc['episodes'][number]> = {}) => ({
   auditUid: null, reason: '', rejoinedAt: null, ...over
 })
 const doc = (account: string, over: Partial<DepartureDoc> = {}): DepartureDoc => ({
-  account, memberId: null, dismissedSuggestions: [], note: '', episodes: [ep()], ...over
+  account, memberId: null, dismissedSuggestions: [], note: '', flagDismissedAt: null, episodes: [ep()], ...over
 })
 
 describe('suggestions', () => {
@@ -91,6 +91,17 @@ describe('rows', () => {
     const [r] = buildDepartedRows([doc('Alt.2222')], [owner], 'role1')
     expect(r).toMatchObject({ memberId: 'd7', flagged: false })
     expect(countDeparted([r]).flagged).toBe(0)
+  })
+
+  test('a dismissed flag hides the row from flagged until a newer departure', () => {
+    const dismissed = doc('Gone.2', { flagDismissedAt: '2026-10-02T00:00:00.000Z' })
+    const [r] = buildDepartedRows([dismissed], members, 'role1')
+    expect(r).toMatchObject({ flagged: false, flagDismissed: true })
+    expect(countDeparted([r]).flagged).toBe(0)
+    const again = { ...dismissed, episodes: [ep({ at: '2026-11-01T00:00:00.000Z' }), ...dismissed.episodes] }
+    expect(buildDepartedRows([again], members, 'role1')[0]).toMatchObject({ flagged: true, flagDismissed: false })
+    const unflagged = setFlagDismissed(dismissed, null)
+    expect(buildDepartedRows([unflagged], members, 'role1')[0]).toMatchObject({ flagged: true, flagDismissed: false })
   })
 
   test('no member role configured → nothing flagged', () => {

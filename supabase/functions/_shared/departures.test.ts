@@ -47,6 +47,7 @@ describe('parseDepartureDoc', () => {
     expect(doc.account).toBe('Foo.1234')
     expect(doc.memberId).toBeNull()
     expect(doc.note).toBe('')
+    expect(doc.flagDismissedAt).toBeNull()
     expect(doc.dismissedSuggestions).toEqual(['d1'])
     expect(doc.episodes).toEqual([
       {
@@ -81,6 +82,7 @@ describe('parseDepartureDoc', () => {
       memberId: 'd1',
       dismissedSuggestions: ['d2'],
       note: 'toxic in chat',
+      flagDismissedAt: '2026-02-01T00:00:00.000Z',
       episodes: [
         {
           kind: 'kicked',

@@ -77,7 +77,13 @@ export interface DepartedRow {
   member: ReconciledMember | null
   suggestion: RoleHolder | null
   flagged: boolean
+  /** Would be flagged, but an officer dismissed the flag for this departure. */
+  flagDismissed: boolean
 }
+
+/** The dismissal covers the latest departure only if it came after it. */
+export const isFlagDismissed = (doc: DepartureDoc, latest: DepartureEpisode): boolean =>
+  doc.flagDismissedAt !== null && Date.parse(doc.flagDismissedAt) >= Date.parse(latest.at)
 
 export function buildDepartedRows(
   docs: DepartureDoc[],
@@ -93,6 +99,10 @@ export function buildDepartedRows(
     const linkedBy = members.find((m) => m.memberId && m.accounts.some((a) => lc(a.account_name) === acct))
     const memberId = doc.memberId ?? linkedBy?.memberId ?? null
     const member = memberId ? (members.find((m) => m.memberId === memberId) ?? null) : null
+    // Someone still in the guild through another account (a departed alt) is not flagged.
+    const holdsRole =
+      Boolean(memberRoleId) && Boolean(member?.hasMemberRole) && !member?.inGuild && latest.rejoinedAt === null
+    const dismissed = isFlagDismissed(doc, latest)
     out.push({
       key: departureKey(doc.account),
       doc,
@@ -101,9 +111,8 @@ export function buildDepartedRows(
       memberId,
       member,
       suggestion: memberId ? null : suggestMatch(doc.account, holders, doc.dismissedSuggestions),
-      // Someone still in the guild through another account (a departed alt) is not flagged.
-      flagged:
-        Boolean(memberRoleId) && Boolean(member?.hasMemberRole) && !member?.inGuild && latest.rejoinedAt === null
+      flagged: holdsRole && !dismissed,
+      flagDismissed: holdsRole && dismissed
     })
   }
   return out
@@ -157,6 +166,8 @@ export const linkDoc = (doc: DepartureDoc, memberId: string | null): DepartureDo
 
 export const dismissSuggestion = (doc: DepartureDoc, id: string): DepartureDoc =>
   doc.dismissedSuggestions.includes(id) ? doc : { ...doc, dismissedSuggestions: [...doc.dismissedSuggestions, id] }
+
+export const setFlagDismissed = (doc: DepartureDoc, at: string | null): DepartureDoc => ({ ...doc, flagDismissedAt: at })
 
 export const setDocNote = (doc: DepartureDoc, note: string): DepartureDoc => ({ ...doc, note })
 
